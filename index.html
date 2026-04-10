@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>행사 관리 시스템</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', -apple-system, sans-serif; background: #f0f2f5; color: #1a1a2e; min-height: 100vh; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #fff; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header-actions { display: flex; gap: 12px; align-items: center; }
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: #4361ee; color: #fff; }
+  .btn-primary:hover { background: #3a56d4; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(67,97,238,.3); }
+  .btn-danger { background: #e63946; color: #fff; }
+  .btn-danger:hover { background: #c1121f; }
+  .btn-secondary { background: #e9ecef; color: #495057; }
+  .btn-secondary:hover { background: #dee2e6; }
+  .btn-back { background: rgba(255,255,255,.15); color: #fff; }
+  .btn-back:hover { background: rgba(255,255,255,.25); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-export { background: #2d6a4f; color: #fff; }
+  .btn-export:hover { background: #1b4332; }
+
+  /* Search */
+  .search-bar { padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.1); color: #fff; font-size: 14px; width: 240px; outline: none; }
+  .search-bar::placeholder { color: rgba(255,255,255,.5); }
+  .search-bar:focus { border-color: #4361ee; background: rgba(255,255,255,.15); }
+
+  /* Dashboard */
+  .dashboard { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .stat-card .label { font-size: 13px; color: #6c757d; margin-bottom: 4px; }
+  .stat-card .value { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+  .stat-card .sub { font-size: 12px; color: #adb5bd; margin-top: 2px; }
+
+  /* Event Grid */
+  .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .event-card { background: #fff; border-radius: 12px; padding: 20px; cursor: pointer; transition: all .2s; border-left: 4px solid #4361ee; box-shadow: 0 1px 4px rgba(0,0,0,.06); position: relative; }
+  .event-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+  .event-card.urgent { border-left-color: #e63946; }
+  .event-card.soon { border-left-color: #f77f00; }
+  .event-card.done { border-left-color: #2d6a4f; opacity: .7; }
+  .event-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: #1a1a2e; }
+  .event-card .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .tag-date { background: #fff3cd; color: #856404; }
+  .tag-brand { background: #d1ecf1; color: #0c5460; }
+  .tag-venue { background: #d4edda; color: #155724; }
+  .tag-cost { background: #f8d7da; color: #721c24; }
+  .event-card .info-row { font-size: 13px; color: #6c757d; margin-bottom: 4px; }
+  .event-card .dday { position: absolute; top: 16px; right: 16px; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+  .dday.red { background: #e63946; color: #fff; }
+  .dday.orange { background: #f77f00; color: #fff; }
+  .dday.blue { background: #4361ee; color: #fff; }
+  .dday.green { background: #2d6a4f; color: #fff; }
+
+  /* Detail View */
+  .detail-view { padding: 24px 32px; max-width: 1000px; margin: 0 auto; }
+  .detail-section { background: #fff; border-radius: 12px; padding: 28px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .detail-section h2 { font-size: 18px; font-weight: 700; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #f0f2f5; color: #1a1a2e; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field-group { display: flex; flex-direction: column; }
+  .field-group.full { grid-column: 1 / -1; }
+  .field-group label { font-size: 12px; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .field-group input, .field-group textarea, .field-group select { padding: 10px 14px; border: 1.5px solid #dee2e6; border-radius: 8px; font-size: 14px; font-family: inherit; transition: border-color .2s; background: #fff; }
+  .field-group input:focus, .field-group textarea:focus { border-color: #4361ee; outline: none; box-shadow: 0 0 0 3px rgba(67,97,238,.1); }
+  .field-group textarea { resize: vertical; min-height: 80px; }
+
+  /* History */
+  .history-list { list-style: none; }
+  .history-item { padding: 12px 0; border-bottom: 1px solid #f0f2f5; display: flex; gap: 12px; align-items: flex-start; }
+  .history-item:last-child { border-bottom: none; }
+  .history-dot { width: 10px; height: 10px; border-radius: 50%; background: #4361ee; margin-top: 5px; flex-shrink: 0; }
+  .history-content { flex: 1; }
+  .history-content .field-name { font-weight: 600; font-size: 13px; color: #1a1a2e; }
+  .history-content .change-detail { font-size: 13px; color: #6c757d; margin-top: 2px; }
+  .history-content .change-detail .old-val { text-decoration: line-through; color: #e63946; }
+  .history-content .change-detail .new-val { color: #2d6a4f; font-weight: 500; }
+  .history-content .change-time { font-size: 11px; color: #adb5bd; margin-top: 2px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal { background: #fff; border-radius: 16px; padding: 28px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  .modal h2 { font-size: 20px; margin-bottom: 20px; }
+  .modal .field-group { margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* Empty */
+  .empty-state { text-align: center; padding: 80px 20px; }
+  .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 20px; color: #495057; margin-bottom: 8px; }
+  .empty-state p { color: #adb5bd; font-size: 14px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #1a1a2e; color: #fff; padding: 14px 24px; border-radius: 10px; font-size: 14px; z-index: 300; transform: translateY(100px); opacity: 0; transition: all .3s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .header { padding: 16px; flex-wrap: wrap; gap: 12px; }
+    .search-bar { width: 100%; order: 3; }
+    .dashboard { padding: 16px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .event-grid { grid-template-columns: 1fr; }
+    .field-grid { grid-template-columns: 1fr; }
+    .detail-view { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header" id="header">
+  <h1>Sports Event Manager</h1>
+  <div class="header-actions" id="headerActions"></div>
+</div>
+
+<!-- Main Content -->
+<div id="app"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ===================== DATA LAYER =====================
+const STORAGE_KEY = 'sports_events_v1';
+
+function loadEvents() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveEvents(events) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function createEvent(data) {
+  const events = loadEvents();
+  const ev = {
+    id: genId(),
+    name: data.name || '',
+    dueDate: data.dueDate || '',
+    brand: data.brand || '',
+    venue: data.venue || '',
+    agency: data.agency || '',
+    manager: data.manager || '',
+    brandRequirements: data.brandRequirements || '',
+    agencyRequirements: data.agencyRequirements || '',
+    cost: data.cost || '',
+    status: data.status || 'planning',
+    createdAt: new Date().toISOString(),
+    history: [{ type: 'created', time: new Date().toISOString(), detail: '행사가 생성되었습니다.' }]
+  };
+  events.push(ev);
+  saveEvents(events);
+  return ev;
+}
+
+function updateEvent(id, changes) {
+  const events = loadEvents();
+  const idx = events.findIndex(e => e.id === id);
+  if (idx === -1) return null;
+  const ev = events[idx];
+  const fieldLabels = {
+    name: '행사명', dueDate: '마감일', brand: '브랜드', venue: '장소',
+    agency: '대행사', manager: '담당자', brandRequirements: '브랜드 요구사항',
+    agencyRequirements: '대행사 요구사항', cost: '비용', status: '상태'
+  };
+  for (const [key, val] of Object.entries(changes)) {
+    if (ev[key] !== val) {
+      ev.history.push({
+        type: 'update', field: fieldLabels[key] || key,
+        oldValue: ev[key] || '(없음)', newValue: val || '(없음)',
+        time: new Date().toISOString()
+      });
+      ev[key] = val;
+    }
+  }
+  events[idx] = ev;
+  saveEvents(events);
+  return ev;
+}
+
+function deleteEvent(id) {
+  const events = loadEvents().filter(e => e.id !== id);
+  saveEvents(events);
+}
+
+// ===================== UTILS =====================
+function getDday(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateStr); target.setHours(0,0,0,0);
+  return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateTime(isoStr) {
+  const d = new Date(isoStr);
+  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function formatCost(val) {
+  if (!val) return '-';
+  const num = parseInt(val.toString().replace(/[^0-9]/g, ''));
+  if (isNaN(num)) return val;
+  return num.toLocaleString() + '원';
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function showModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ===================== ROUTING =====================
+let currentView = 'dashboard';
+let currentEventId = null;
+let searchQuery = '';
+
+function navigate(view, eventId) {
+  currentView = view;
+  currentEventId = eventId || null;
+  render();
+}
+
+// ===================== RENDER =====================
+function render() {
+  const app = document.getElementById('app');
+  const headerActions = document.getElementById('headerActions');
+
+  if (currentView === 'dashboard') {
+    headerActions.innerHTML = `
+      <input type="text" class="search-bar" placeholder="행사 검색..." value="${searchQuery}" oninput="searchQuery=this.value; render();">
+      <button class="btn btn-export btn-sm" onclick="exportData()">CSV</button>
+      <button class="btn btn-sm" style="background:#6c757d;color:#fff;" onclick="exportJSON()">백업 저장</button>
+      <button class="btn btn-sm" style="background:#0077b6;color:#fff;" onclick="document.getElementById('importFile').click()">백업 불러오기</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+      <button class="btn btn-primary" onclick="showAddModal()">+ 새 행사</button>
+    `;
+    renderDashboard(app);
+  } else if (currentView === 'detail') {
+    headerActions.innerHTML = `
+      <button class="btn btn-back btn-sm" onclick="navigate('dashboard')">< 대시보드로</button>
+    `;
+    renderDetail(app);
+  }
+}
+
+function renderDashboard(container) {
+  let events = loadEvents();
+
+  // Search filter
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    events = events.filter(e =>
+      (e.name||'').toLowerCase().includes(q) ||
+      (e.brand||'').toLowerCase().includes(q) ||
+      (e.venue||'').toLowerCase().includes(q) ||
+      (e.agency||'').toLowerCase().includes(q) ||
+      (e.manager||'').toLowerCase().includes(q)
+    );
+  }
+
+  // Sort by due date
+  events.sort((a, b) => {
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return new Date(a.dueDate) - new Date(b.dueDate);
+  });
+
+  // Stats
+  const total = events.length;
+  const urgent = events.filter(e => { const d = getDday(e.dueDate); return d !== null && d >= 0 && d <= 7; }).length;
+  const totalCost = events.reduce((s, e) => s + (parseInt((e.cost||'0').toString().replace(/[^0-9]/g,'')) || 0), 0);
+  const upcoming = events.filter(e => { const d = getDday(e.dueDate); return d !== null && d >= 0 && d <= 30; }).length;
+
+  let html = `<div class="dashboard">`;
+
+  // Stats
+  html += `<div class="stats-row">
+    <div class="stat-card"><div class="label">전체 행사</div><div class="value">${total}</div><div class="sub">등록된 행사</div></div>
+    <div class="stat-card"><div class="label">긴급 (7일 이내)</div><div class="value" style="color:#e63946">${urgent}</div><div class="sub">마감 임박</div></div>
+    <div class="stat-card"><div class="label">30일 이내</div><div class="value" style="color:#f77f00">${upcoming}</div><div class="sub">다가오는 행사</div></div>
+    <div class="stat-card"><div class="label">총 비용</div><div class="value" style="font-size:22px">${totalCost.toLocaleString()}원</div><div class="sub">전체 합산</div></div>
+  </div>`;
+
+  if (events.length === 0) {
+    html += `<div class="empty-state">
+      <div class="icon">&#127941;</div>
+      <h3>${searchQuery ? '검색 결과가 없습니다' : '등록된 행사가 없습니다'}</h3>
+      <p>${searchQuery ? '다른 키워드로 검색해보세요' : '"+ 새 행사" 버튼을 눌러 첫 행사를 등록하세요'}</p>
+    </div>`;
+  } else {
+    html += `<div class="event-grid">`;
+    for (const ev of events) {
+      const dday = getDday(ev.dueDate);
+      let ddayText = '', ddayClass = 'blue', cardClass = '';
+      if (dday !== null) {
+        if (dday < 0) { ddayText = `D+${Math.abs(dday)}`; ddayClass = 'green'; cardClass = 'done'; }
+        else if (dday === 0) { ddayText = 'D-Day'; ddayClass = 'red'; cardClass = 'urgent'; }
+        else if (dday <= 7) { ddayText = `D-${dday}`; ddayClass = 'red'; cardClass = 'urgent'; }
+        else if (dday <= 30) { ddayText = `D-${dday}`; ddayClass = 'orange'; cardClass = 'soon'; }
+        else { ddayText = `D-${dday}`; ddayClass = 'blue'; }
+      }
+      html += `<div class="event-card ${cardClass}" onclick="navigate('detail','${ev.id}')">
+        ${ddayText ? `<span class="dday ${ddayClass}">${ddayText}</span>` : ''}
+        <h3>${ev.name || '(이름 없음)'}</h3>
+        <div class="meta">
+          ${ev.dueDate ? `<span class="tag tag-date">${formatDate(ev.dueDate)}</span>` : ''}
+          ${ev.brand ? `<span class="tag tag-brand">${ev.brand}</span>` : ''}
+          ${ev.venue ? `<span class="tag tag-venue">${ev.venue}</span>` : ''}
+          ${ev.cost ? `<span class="tag tag-cost">${formatCost(ev.cost)}</span>` : ''}
+        </div>
+        <div class="info-row">${ev.agency ? `대행사: ${ev.agency}` : ''} ${ev.manager ? `| 담당: ${ev.manager}` : ''}</div>
+        <div class="info-row" style="font-size:11px; color:#adb5bd;">수정 ${ev.history ? ev.history.length : 0}건</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function renderDetail(container) {
+  const events = loadEvents();
+  const ev = events.find(e => e.id === currentEventId);
+  if (!ev) { navigate('dashboard'); return; }
+
+  const statusOptions = [
+    { value: 'planning', label: '기획중' },
+    { value: 'proposal', label: '제안완료' },
+    { value: 'confirmed', label: '확정' },
+    { value: 'inprogress', label: '진행중' },
+    { value: 'completed', label: '완료' },
+    { value: 'cancelled', label: '취소' },
+  ];
+
+  let html = `<div class="detail-view">`;
+
+  // Title & actions
+  html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h2 style="font-size:24px; font-weight:700;">${ev.name || '(이름 없음)'}</h2>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-secondary btn-sm" onclick="duplicateEvent('${ev.id}')">복제</button>
+      <button class="btn btn-danger btn-sm" onclick="confirmDelete('${ev.id}')">삭제</button>
+    </div>
+  </div>`;
+
+  // Basic info
+  html += `<div class="detail-section">
+    <h2>기본 정보</h2>
+    <div class="field-grid">
+      <div class="field-group">
+        <label>행사명</label>
+        <input type="text" value="${esc(ev.name)}" onchange="saveField('${ev.id}','name',this.value)">
+      </div>
+      <div class="field-group">
+        <label>마감일 (Due Date)</label>
+        <input type="date" value="${ev.dueDate||''}" onchange="saveField('${ev.id}','dueDate',this.value)">
+      </div>
+      <div class="field-group">
+        <label>브랜드</label>
+        <input type="text" value="${esc(ev.brand)}" onchange="saveField('${ev.id}','brand',this.value)">
+      </div>
+      <div class="field-group">
+        <label>장소</label>
+        <input type="text" value="${esc(ev.venue)}" onchange="saveField('${ev.id}','venue',this.value)">
+      </div>
+      <div class="field-group">
+        <label>대행사</label>
+        <input type="text" value="${esc(ev.agency)}" onchange="saveField('${ev.id}','agency',this.value)">
+      </div>
+      <div class="field-group">
+        <label>담당자</label>
+        <input type="text" value="${esc(ev.manager)}" onchange="saveField('${ev.id}','manager',this.value)">
+      </div>
+      <div class="field-group">
+        <label>비용</label>
+        <input type="text" value="${esc(ev.cost)}" placeholder="예: 5000000" onchange="saveField('${ev.id}','cost',this.value)">
+      </div>
+      <div class="field-group">
+        <label>상태</label>
+        <select onchange="saveField('${ev.id}','status',this.value)">
+          ${statusOptions.map(o => `<option value="${o.value}" ${ev.status===o.value?'selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  </div>`;
+
+  // Requirements
+  html += `<div class="detail-section">
+    <h2>요구사항</h2>
+    <div class="field-grid">
+      <div class="field-group full">
+        <label>브랜드 요구사항</label>
+        <textarea onchange="saveField('${ev.id}','brandRequirements',this.value)">${esc(ev.brandRequirements)}</textarea>
+      </div>
+      <div class="field-group full">
+        <label>대행사 요구사항</label>
+        <textarea onchange="saveField('${ev.id}','agencyRequirements',this.value)">${esc(ev.agencyRequirements)}</textarea>
+      </div>
+    </div>
+  </div>`;
+
+  // History
+  html += `<div class="detail-section">
+    <h2>수정 이력 (${ev.history ? ev.history.length : 0}건)</h2>`;
+  if (ev.history && ev.history.length > 0) {
+    html += `<ul class="history-list">`;
+    const sortedHistory = [...ev.history].reverse();
+    for (const h of sortedHistory) {
+      html += `<li class="history-item">
+        <div class="history-dot" style="background:${h.type==='created'?'#2d6a4f':'#4361ee'}"></div>
+        <div class="history-content">`;
+      if (h.type === 'created') {
+        html += `<div class="field-name">행사 생성</div>
+          <div class="change-detail">${h.detail}</div>`;
+      } else {
+        html += `<div class="field-name">${h.field} 변경</div>
+          <div class="change-detail"><span class="old-val">${esc(h.oldValue)}</span> &rarr; <span class="new-val">${esc(h.newValue)}</span></div>`;
+      }
+      html += `<div class="change-time">${formatDateTime(h.time)}</div>
+        </div></li>`;
+    }
+    html += `</ul>`;
+  } else {
+    html += `<p style="color:#adb5bd; font-size:14px;">아직 수정 이력이 없습니다.</p>`;
+  }
+  html += `</div></div>`;
+
+  container.innerHTML = html;
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== ACTIONS =====================
+function saveField(id, field, value) {
+  updateEvent(id, { [field]: value });
+  toast('저장되었습니다');
+  // Re-render to update history
+  renderDetail(document.getElementById('app'));
+}
+
+function showAddModal() {
+  showModal(`
+    <h2>새 행사 등록</h2>
+    <div class="field-group"><label>행사명 *</label><input type="text" id="m_name" placeholder="행사 이름을 입력하세요"></div>
+    <div class="field-group"><label>마감일</label><input type="date" id="m_dueDate"></div>
+    <div class="field-group"><label>브랜드</label><input type="text" id="m_brand"></div>
+    <div class="field-group"><label>장소</label><input type="text" id="m_venue"></div>
+    <div class="field-group"><label>대행사</label><input type="text" id="m_agency"></div>
+    <div class="field-group"><label>담당자</label><input type="text" id="m_manager"></div>
+    <div class="field-group"><label>비용</label><input type="text" id="m_cost" placeholder="예: 5000000"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="addEvent()">등록</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('m_name').focus(), 100);
+}
+
+function addEvent() {
+  const name = document.getElementById('m_name').value.trim();
+  if (!name) { toast('행사명을 입력해주세요'); return; }
+  createEvent({
+    name,
+    dueDate: document.getElementById('m_dueDate').value,
+    brand: document.getElementById('m_brand').value.trim(),
+    venue: document.getElementById('m_venue').value.trim(),
+    agency: document.getElementById('m_agency').value.trim(),
+    manager: document.getElementById('m_manager').value.trim(),
+    cost: document.getElementById('m_cost').value.trim(),
+  });
+  closeModal();
+  toast('행사가 등록되었습니다');
+  render();
+}
+
+function confirmDelete(id) {
+  const ev = loadEvents().find(e => e.id === id);
+  showModal(`
+    <h2>행사 삭제</h2>
+    <p style="margin-bottom:20px; color:#6c757d;">"<strong>${esc(ev.name)}</strong>" 행사를 삭제하시겠습니까?<br>이 작업은 되돌릴 수 없습니다.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-danger" onclick="doDelete('${id}')">삭제</button>
+    </div>
+  `);
+}
+
+function doDelete(id) {
+  deleteEvent(id);
+  closeModal();
+  toast('행사가 삭제되었습니다');
+  navigate('dashboard');
+}
+
+function duplicateEvent(id) {
+  const ev = loadEvents().find(e => e.id === id);
+  if (!ev) return;
+  createEvent({
+    name: ev.name + ' (복사)',
+    dueDate: ev.dueDate, brand: ev.brand, venue: ev.venue,
+    agency: ev.agency, manager: ev.manager,
+    brandRequirements: ev.brandRequirements,
+    agencyRequirements: ev.agencyRequirements,
+    cost: ev.cost,
+  });
+  toast('행사가 복제되었습니다');
+  navigate('dashboard');
+}
+
+function exportData() {
+  const events = loadEvents();
+  if (events.length === 0) { toast('내보낼 데이터가 없습니다'); return; }
+  const headers = ['행사명','마감일','브랜드','장소','대행사','담당자','브랜드 요구사항','대행사 요구사항','비용','상태'];
+  const rows = events.map(e => [
+    e.name, e.dueDate, e.brand, e.venue, e.agency, e.manager,
+    e.brandRequirements, e.agencyRequirements, e.cost, e.status
+  ].map(v => `"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `행사목록_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// JSON Backup / Restore
+function exportJSON() {
+  const events = loadEvents();
+  if (events.length === 0) { toast('내보낼 데이터가 없습니다'); return; }
+  const json = JSON.stringify(events, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `행사백업_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('백업 파일이 다운로드됩니다');
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = JSON.parse(evt.target.result);
+      if (!Array.isArray(data)) { toast('올바른 백업 파일이 아닙니다'); return; }
+      const existing = loadEvents();
+      if (existing.length > 0) {
+        showModal(`
+          <h2>데이터 불러오기</h2>
+          <p style="margin-bottom:20px; color:#6c757d;">현재 ${existing.length}개의 행사가 있습니다. 어떻게 할까요?</p>
+          <div class="modal-actions" style="flex-direction:column; gap:10px;">
+            <button class="btn btn-primary" style="width:100%" onclick="doImport('replace')">기존 데이터 교체 (${data.length}개로 덮어쓰기)</button>
+            <button class="btn btn-secondary" style="width:100%" onclick="doImport('merge')">기존 데이터에 추가 (합치기)</button>
+            <button class="btn btn-secondary" style="width:100%" onclick="closeModal()">취소</button>
+          </div>
+        `);
+        window._pendingImport = data;
+      } else {
+        saveEvents(data);
+        toast(`${data.length}개 행사를 불러왔습니다`);
+        render();
+      }
+    } catch { toast('파일을 읽을 수 없습니다'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function doImport(mode) {
+  const data = window._pendingImport;
+  if (!data) return;
+  if (mode === 'replace') {
+    saveEvents(data);
+  } else {
+    const existing = loadEvents();
+    const existingIds = new Set(existing.map(e => e.id));
+    const newItems = data.filter(e => !existingIds.has(e.id));
+    saveEvents([...existing, ...newItems]);
+  }
+  window._pendingImport = null;
+  closeModal();
+  toast(`행사를 불러왔습니다`);
+  render();
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('modalOverlay').classList.contains('active')) closeModal();
+    else if (currentView === 'detail') navigate('dashboard');
+  }
+});
+
+// Init
+render();
+</script>
+</body>
+</html>
